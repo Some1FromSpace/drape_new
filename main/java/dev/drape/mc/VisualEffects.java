@@ -40,8 +40,8 @@ final class VisualEffects {
     private static final List<double[]> RINGS = new ArrayList<>();
     private static final long RING_MS = 1200;
     private static final Identifier[] RING_TEXTURES = {
-        Identifier.fromNamespaceAndPath("drape", "textures/ripple.png"),
-        Identifier.fromNamespaceAndPath("drape", "textures/portal.png"),
+        Identifier.fromNamespaceAndPath("drape", "textures/ring_glow.png"),
+        Identifier.fromNamespaceAndPath("drape", "textures/ring_swirl.png"),
         Identifier.fromNamespaceAndPath("drape", "textures/drape_ring.png")};
 
     private VisualEffects() {}
@@ -58,6 +58,7 @@ final class VisualEffects {
         WorldRenderEvents.BEFORE_TRANSLUCENT.register(context -> {
             Sprites.drawSky(context);
             drawRings(context);
+            Cosmetics.draw(context);
             Sprites.draw(context);
         });
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("drape", "atmosphere"),
@@ -232,6 +233,10 @@ final class VisualEffects {
 
         Visuals v = DrapeClient.visuals;
         int color = 0xFF000000 | v.color();
+        if (v.value(Visuals.BACKDROP) == 3) {
+            HudPanels.draw(g, LEFT.size(), RIGHT.size());
+            return;
+        }
         boolean right = v.value(Visuals.CORNER) == 1;
         int y = 4;
         if (v.on(Visuals.INFO)) {
@@ -302,6 +307,8 @@ final class VisualEffects {
     /** Name and health bar of the mob or player under the crosshair. */
     private static void target(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
+        // The panel HUD has its own target card.
+        if (DrapeClient.visuals.on(Visuals.HUD) && DrapeClient.visuals.value(Visuals.BACKDROP) == 3) return;
         if (!DrapeClient.visuals.on(Visuals.TARGET) || mc.options.hideGui || mc.screen != null
                 || !(mc.crosshairPickEntity instanceof LivingEntity entity) || entity.isInvisible()) return;
         String text = entity.getDisplayName().getString() + "  " + (int) Math.ceil(entity.getHealth()) + " HP";

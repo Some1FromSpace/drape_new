@@ -15,17 +15,20 @@ public final class Visuals {
             HIT_STYLE = 7, TRAIL_STYLE = 8, AMOUNT = 9, SIZE = 10, CIRCLE = 11,
             CORNER = 12, FPS = 13, CPS = 14, ARMOR = 15, POTIONS = 16, TARGET = 17,
             ATMOSPHERE = 18, STRENGTH = 19, BACKDROP = 20,
-            AMBIENT = 21, INFO = 22, RING = 23, SKYBOX = 24;
+            AMBIENT = 21, INFO = 22, RING = 23, SKYBOX = 24,
+            HAT = 25, AURA = 26, INVENTORY = 27;
     private static final String[] KEYS = {"hit", "jump", "trail", "hud", "color", "sky", "fog",
         "hitStyle", "trailStyle", "amount", "size", "circle", "corner", "fps", "cps", "armor", "potions", "target",
         "atmosphere", "strength", "backdrop",
-        "ambient", "info", "ring", "skybox"};
+        "ambient", "info", "ring", "skybox",
+        "hat", "aura", "inventory"};
     private static final String[] NAMES = {
         "Hit particles", "Jump circles", "Trail", "HUD", "Effect color", "Sky color", "Fog color",
         "Hit style", "Trail style", "Hit amount", "Dust size", "Circle size",
         "HUD side", "FPS counter", "CPS counter", "Armor", "Potions", "Target info",
-        "Atmosphere", "Weather strength", "HUD theme",
-        "Ambient fireflies", "Info panel", "Circle style", "Sky scene"};
+        "Atmosphere", "Weather strength", "HUD style",
+        "Ambient fireflies", "Info panel", "Circle style", "Sky scene",
+        "China hat", "Aura", "HUD inventory"};
     private static final String[] COLOR_NAMES = {
         "Blue", "Purple", "Pink", "Red", "Orange", "Green", "Yellow", "Cyan", "White", "Rainbow"};
     private static final int[] COLORS = {
@@ -54,8 +57,8 @@ public final class Visuals {
 
     private static String[] options(int i) {
         return switch (i) {
-            case HIT, JUMP, TRAIL, HUD, TARGET, AMBIENT, INFO -> new String[] {"Off", "On"};
-            case FPS, CPS, ARMOR, POTIONS -> new String[] {"On", "Off"}; // shown unless turned off
+            case HIT, JUMP, TRAIL, HUD, TARGET, AMBIENT, INFO, HAT, AURA -> new String[] {"Off", "On"};
+            case FPS, CPS, ARMOR, POTIONS, INVENTORY -> new String[] {"On", "Off"}; // shown unless turned off
             case COLOR -> COLOR_NAMES;
             case SKY, FOG -> {
                 String[] out = new String[COLORS.length + 1];
@@ -67,8 +70,8 @@ public final class Visuals {
             case TRAIL_STYLE -> STYLES;
             case SKYBOX -> new String[] {"Off", "Golden stream", "Aurora", "Snowy"};
             case AMOUNT, STRENGTH -> LEVELS;
-            case BACKDROP -> new String[] {"Classic", "Dark", "Glass"};
-            case RING -> new String[] {"Ripple", "Portal", "Drape"};
+            case BACKDROP -> new String[] {"Classic", "Dark", "Glass", "Panels"};
+            case RING -> new String[] {"Glow", "Swirl", "Text"};
             case ATMOSPHERE -> new String[] {"Off", "Golden", "Rain", "Snow"};
             case SIZE, CIRCLE -> SIZES;
             default -> new String[] {"Left", "Right"};

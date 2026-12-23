@@ -179,26 +179,28 @@ public final class MenuPainter {
         return new Result(image, hits);
     }
 
-    private static final String[] CATEGORIES = {"Combat", "Movement", "World", "HUD"};
+    private static final String[] CATEGORIES = {"Combat", "Movement", "World", "HUD", "Cosmetic"};
     private static final int[][] ROWS_IN = {
         {Visuals.HIT, Visuals.HIT_STYLE, Visuals.AMOUNT, Visuals.TARGET},
         {Visuals.JUMP, Visuals.RING, Visuals.CIRCLE, Visuals.TRAIL, Visuals.TRAIL_STYLE},
         {Visuals.SKYBOX, Visuals.ATMOSPHERE, Visuals.STRENGTH, Visuals.SKY, Visuals.FOG, Visuals.AMBIENT, Visuals.COLOR, Visuals.SIZE},
-        {Visuals.HUD, Visuals.INFO, Visuals.CORNER, Visuals.BACKDROP, Visuals.FPS, Visuals.CPS, Visuals.ARMOR, Visuals.POTIONS}};
+        {Visuals.HUD, Visuals.INFO, Visuals.CORNER, Visuals.BACKDROP, Visuals.FPS, Visuals.CPS, Visuals.ARMOR, Visuals.POTIONS, Visuals.INVENTORY},
+        {Visuals.HAT, Visuals.AURA, Visuals.COLOR}};
 
     /** Category tabs, then one card per setting; clicking a card cycles its value. */
     private void visuals(Graphics2D g, List<Hit> hits, State s) {
         int tab = Math.max(0, Math.min(s.tab(), CATEGORIES.length - 1));
         for (int i = 0; i < CATEGORIES.length; i++) {
-            button(g, hits, s, "tab:" + i, CATEGORIES[i], 70 + i * 76, 34, 72, i == tab);
+            button(g, hits, s, "tab:" + i, CATEGORIES[i], 30 + i * 77, 34, 72, i == tab);
         }
         int y = 62;
+        int step = ROWS_IN[tab].length > 8 ? 22 : 25; // squeeze the longest page to fit
         for (int index : ROWS_IN[tab]) {
             String label = s.visuals().get(index);
             int colon = label.indexOf(": ");
             String name = label.substring(0, colon), value = label.substring(colon + 2);
             String id = "vis:" + index;
-            glass(g, round(50, y, 340, 23, 8), new Color(255, 255, 255, id.equals(s.hover()) ? 50 : 22));
+            glass(g, round(50, y, 340, step - 2, 8), new Color(255, 255, 255, id.equals(s.hover()) ? 50 : 22));
             text(g, bold, 9, TEXT, name, 62, y + 15, false);
             int swatch = Visuals.swatch(value);
             if (swatch >= 0) {
@@ -208,8 +210,8 @@ public final class MenuPainter {
             g.setColor(value.equals("Off") ? new Color(0, 0, 0, 70) : ACCENT);
             g.fill(round(306, y + 4, 76, 15, 7.5));
             text(g, bold, 8, TEXT, value, 344, y + 15, true);
-            hits.add(new Hit(id, 50, y, 340, 23));
-            y += 25;
+            hits.add(new Hit(id, 50, y, 340, step - 2));
+            y += step;
         }
     }
 
