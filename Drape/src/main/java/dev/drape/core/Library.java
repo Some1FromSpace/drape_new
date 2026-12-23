@@ -104,7 +104,12 @@ public final class Library {
         if (cape.equals(selected())) select("");
     }
 
-    public String selected() { return settings.getProperty("cape", ""); }
+    public String selected() {
+        String name = settings.getProperty("cape", "");
+        // A gallery id this version doesn't know (such as "laby:...") is not a file name,
+        // and Windows throws on the ':' if it is treated as one.
+        return name.contains(":") && !Catalog.contains(name) ? "" : name;
+    }
 
     public void select(String name) throws IOException {
         settings.setProperty("cape", name);
