@@ -41,7 +41,7 @@ public final class DrapeClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             try {
                 CapeTexture.show(library.selected());
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
                 System.err.println("[Drape] Saved cape could not be loaded: " + e.getMessage());
             }
         });

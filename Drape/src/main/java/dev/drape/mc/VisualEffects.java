@@ -52,16 +52,20 @@ final class VisualEffects {
         LocalPlayer player = client.player;
         if (player == null || client.isPaused() || player.isSpectator() || player.isInvisible()) return;
         boolean onGround = player.onGround();
+        boolean jumped = wasOnGround && !onGround && player.getDeltaMovement().y > 0;
+        wasOnGround = onGround;
+        boolean jump = jumped && DrapeClient.visuals.on(Visuals.JUMP);
+        boolean trail = DrapeClient.visuals.on(Visuals.TRAIL);
+        if (!jump && !trail) return; // nothing to draw, so allocate nothing
         DustParticleOptions dust = new DustParticleOptions(DrapeClient.visuals.color(), 0.8f);
-        if (DrapeClient.visuals.on(Visuals.JUMP) && wasOnGround && !onGround && player.getDeltaMovement().y > 0) {
+        if (jump) {
             for (int i = 0; i < 32; i++) {
                 double a = Math.PI * 2 * i / 32;
                 player.level().addParticle(dust, player.getX() + Math.cos(a) * .8, player.getY() + .05,
                         player.getZ() + Math.sin(a) * .8, 0, 0, 0);
             }
         }
-        wasOnGround = onGround;
-        if (DrapeClient.visuals.on(Visuals.TRAIL)) {
+        if (trail) {
             double dx = player.getX() - player.xo, dz = player.getZ() - player.zo;
             if (dx * dx + dz * dz > .005) {
                 for (int i = 0; i < 3; i++) {
