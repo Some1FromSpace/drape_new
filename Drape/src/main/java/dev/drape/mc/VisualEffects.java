@@ -7,7 +7,9 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -29,12 +31,13 @@ final class VisualEffects {
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             if (level.isClientSide() && player == Minecraft.getInstance().player
                     && DrapeClient.visuals.on(Visuals.HIT) && entity instanceof LivingEntity) {
-                DustParticleOptions dust = new DustParticleOptions(DrapeClient.visuals.color(), 1.2f);
-                for (int i = 0; i < 18; i++) {
+                ParticleOptions particle = particle(DrapeClient.visuals.value(Visuals.HIT_STYLE), 1.2f);
+                int count = new int[] {18, 36, 8}[DrapeClient.visuals.value(Visuals.AMOUNT)];
+                for (int i = 0; i < count; i++) {
                     double x = entity.getX() + (Math.random() - .5) * entity.getBbWidth() * 1.4;
                     double y = entity.getY() + Math.random() * entity.getBbHeight();
                     double z = entity.getZ() + (Math.random() - .5) * entity.getBbWidth() * 1.4;
-                    level.addParticle(dust, x, y, z, 0, 0, 0);
+                    level.addParticle(particle, x, y, z, 0, 0, 0);
                     if (i % 3 == 0) {
                         level.addParticle(ParticleTypes.END_ROD, x, y, z,
                                 (Math.random() - .5) * .15, Math.random() * .1, (Math.random() - .5) * .15);
@@ -44,8 +47,53 @@ final class VisualEffects {
             return InteractionResult.PASS; // never change what the attack does
         });
         ClientTickEvents.END_CLIENT_TICK.register(VisualEffects::tick);
+        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("drape", "atmosphere"),
+                (graphics, delta) -> wash(graphics));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("drape", "hud"),
-                (graphics, delta) -> hud(graphics));
+                (graphics, delta) -> {
+                    hud(graphics);
+                    target(graphics);
+                });
+    }
+
+    /** The particle for a chosen style; dust takes the effect color and size. */
+    private static ParticleOptions particle(int style, float scale) {
+        return switch (style) {
+            case 1 -> ParticleTypes.END_ROD;
+            case 2 -> ParticleTypes.FLAME;
+            case 3 -> ParticleTypes.HEART;
+            case 4 -> ParticleTypes.CRIT;
+            default -> new DustParticleOptions(DrapeClient.visuals.color(),
+                    scale * new float[] {1f, 1.6f, 0.6f}[DrapeClient.visuals.value(Visuals.SIZE)]);
+        };
+    }
+
+    /** Client-only weather around the player; it only falls where the sky is visible. */
+    private static void atmosphere(LocalPlayer player) {
+        int mode = DrapeClient.visuals.value(Visuals.ATMOSPHERE);
+        if (mode == 0) return;
+        ParticleOptions particle = mode == 1 ? ParticleTypes.WAX_ON
+                : mode == 2 ? ParticleTypes.FALLING_WATER : ParticleTypes.SNOWFLAKE;
+        int count = new int[] {0, 6, 40, 14}[mode];
+        int strength = DrapeClient.visuals.value(Visuals.STRENGTH);
+        if (strength == 1) count *= 2;
+        if (strength == 2) count /= 2;
+        for (int i = 0; i < count; i++) {
+            double x = player.getX() + (Math.random() - .5) * 24;
+            double y = player.getY() + 2 + Math.random() * 7;
+            double z = player.getZ() + (Math.random() - .5) * 24;
+            if (!player.level().canSeeSky(BlockPos.containing(x, y, z))) continue;
+            player.level().addParticle(particle, x, y, z, 0, mode == 3 ? -.08 : 0, 0);
+        }
+    }
+
+    /** A soft color wash over the world, drawn under the HUD. */
+    private static void wash(GuiGraphics g) {
+        int mode = DrapeClient.visuals.value(Visuals.ATMOSPHERE);
+        if (mode == 0 || Minecraft.getInstance().player == null) return;
+        int alpha = new int[] {0x1C, 0x30, 0x0E}[DrapeClient.visuals.value(Visuals.STRENGTH)];
+        int rgb = new int[] {0, 0xFFB020, 0x1E3A5F, 0xDDEEFF}[mode];
+        g.fill(0, 0, g.guiWidth(), g.guiHeight(), alpha << 24 | rgb);
     }
 
     private static void tick(Minecraft client) {
@@ -56,13 +104,16 @@ final class VisualEffects {
         wasOnGround = onGround;
         boolean jump = jumped && DrapeClient.visuals.on(Visuals.JUMP);
         boolean trail = DrapeClient.visuals.on(Visuals.TRAIL);
+        atmosphere(player);
         if (!jump && !trail) return; // nothing to draw, so allocate nothing
-        DustParticleOptions dust = new DustParticleOptions(DrapeClient.visuals.color(), 0.8f);
+        ParticleOptions dust = particle(0, 0.8f);
+        ParticleOptions trailParticle = particle(DrapeClient.visuals.value(Visuals.TRAIL_STYLE), 0.8f);
+        double radius = new double[] {0.8, 1.3, 0.5}[DrapeClient.visuals.value(Visuals.CIRCLE)];
         if (jump) {
             for (int i = 0; i < 32; i++) {
                 double a = Math.PI * 2 * i / 32;
-                player.level().addParticle(dust, player.getX() + Math.cos(a) * .8, player.getY() + .05,
-                        player.getZ() + Math.sin(a) * .8, 0, 0, 0);
+                player.level().addParticle(dust, player.getX() + Math.cos(a) * radius, player.getY() + .05,
+                        player.getZ() + Math.sin(a) * radius, 0, 0, 0);
             }
         }
         if (trail) {
@@ -70,7 +121,7 @@ final class VisualEffects {
             if (dx * dx + dz * dz > .005) {
                 for (int i = 0; i < 3; i++) {
                     double t = i / 3.0;
-                    player.level().addParticle(dust, player.xo + dx * t, player.getY() + .1,
+                    player.level().addParticle(trailParticle, player.xo + dx * t, player.getY() + .1,
                             player.zo + dz * t, 0, 0, 0);
                 }
             }
@@ -94,25 +145,53 @@ final class VisualEffects {
         leftDown = clicks(LEFT, leftDown, GLFW.GLFW_MOUSE_BUTTON_LEFT, window);
         rightDown = clicks(RIGHT, rightDown, GLFW.GLFW_MOUSE_BUTTON_RIGHT, window);
 
-        int color = 0xFF000000 | DrapeClient.visuals.color();
-        g.drawString(mc.font, "FPS " + mc.getFps(), 4, 4, color, true);
-        g.drawString(mc.font, "CPS " + LEFT.size() + " | " + RIGHT.size(), 4, 15, color, true);
+        Visuals v = DrapeClient.visuals;
+        int color = 0xFF000000 | v.color();
+        boolean right = v.value(Visuals.CORNER) == 1;
+        int y = 4;
+        if (v.shown(Visuals.FPS)) y = line(g, mc, "FPS " + mc.getFps(), y, color, right);
+        if (v.shown(Visuals.CPS)) y = line(g, mc, "CPS " + LEFT.size() + " | " + RIGHT.size(), y, color, right);
+        if (v.shown(Visuals.ARMOR)) {
+            int x = right ? g.guiWidth() - 20 : 4;
+            for (EquipmentSlot slot : new EquipmentSlot[] {
+                    EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                ItemStack stack = player.getItemBySlot(slot);
+                if (stack.isEmpty()) continue;
+                g.renderItem(stack, x, y);
+                g.renderItemDecorations(mc.font, stack, x, y);
+                y += 18;
+            }
+        }
+        if (v.shown(Visuals.POTIONS)) {
+            for (MobEffectInstance effect : player.getActiveEffects()) {
+                int seconds = effect.getDuration() / 20;
+                String time = effect.isInfiniteDuration() ? "∞" : seconds / 60 + ":" + String.format("%02d", seconds % 60);
+                String name = effect.getEffect().value().getDisplayName().getString();
+                y = line(g, mc, name + " " + (effect.getAmplifier() + 1) + "  " + time, y, color, right);
+            }
+        }
+    }
 
-        int y = 28;
-        for (EquipmentSlot slot : new EquipmentSlot[] {
-                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            ItemStack stack = player.getItemBySlot(slot);
-            if (stack.isEmpty()) continue;
-            g.renderItem(stack, 4, y);
-            g.renderItemDecorations(mc.font, stack, 4, y);
-            y += 18;
+    private static int line(GuiGraphics g, Minecraft mc, String text, int y, int color, boolean right) {
+        if (DrapeClient.visuals.on(Visuals.BACKDROP)) {
+            int left = right ? g.guiWidth() - 4 - mc.font.width(text) : 4;
+            g.fill(left - 2, y - 1, left + mc.font.width(text) + 2, y + 10, 0x80000000);
         }
-        for (MobEffectInstance effect : player.getActiveEffects()) {
-            int seconds = effect.getDuration() / 20;
-            String time = effect.isInfiniteDuration() ? "∞" : seconds / 60 + ":" + String.format("%02d", seconds % 60);
-            String name = effect.getEffect().value().getDisplayName().getString();
-            g.drawString(mc.font, name + " " + (effect.getAmplifier() + 1) + "  " + time, 4, y + 2, color, true);
-            y += 11;
-        }
+        g.drawString(mc.font, text, right ? g.guiWidth() - 4 - mc.font.width(text) : 4, y, color, true);
+        return y + 11;
+    }
+
+    /** Name and health bar of the mob or player under the crosshair. */
+    private static void target(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!DrapeClient.visuals.on(Visuals.TARGET) || mc.options.hideGui || mc.screen != null
+                || !(mc.crosshairPickEntity instanceof LivingEntity entity) || entity.isInvisible()) return;
+        String text = entity.getDisplayName().getString() + "  " + (int) Math.ceil(entity.getHealth()) + " HP";
+        int width = Math.max(100, mc.font.width(text) + 12);
+        int x = (g.guiWidth() - width) / 2, y = g.guiHeight() / 2 + 14;
+        float health = Math.max(0f, Math.min(1f, entity.getHealth() / entity.getMaxHealth()));
+        g.fill(x, y, x + width, y + 20, 0x90000000);
+        g.drawString(mc.font, text, x + 6, y + 4, 0xFFFFFFFF, true);
+        g.fill(x + 6, y + 15, x + 6 + (int) ((width - 12) * health), y + 17, 0xFF000000 | DrapeClient.visuals.color());
     }
 }

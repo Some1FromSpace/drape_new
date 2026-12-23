@@ -209,6 +209,7 @@ public final class CapeScreen extends Screen {
                 say("Click a cape to wear it.");
             } else if (id.equals("visuals")) {
                 showVisuals = true;
+                tab = 0;
             } else if (id.startsWith("vis:")) {
                 try {
                     DrapeClient.visuals.next(Integer.parseInt(id.substring(4)));

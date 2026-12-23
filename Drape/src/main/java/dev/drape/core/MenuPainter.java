@@ -110,10 +110,7 @@ public final class MenuPainter {
                 WIDTH / 2, 20, true);
         if (!s.visuals().isEmpty()) {
             button(g, hits, s, "back", "Back", 368, 8, 60, false);
-            for (int i = 0; i < s.visuals().size(); i++) {
-                String label = s.visuals().get(i);
-                button(g, hits, s, "vis:" + i, label, 110, 40 + i * 30, 200, !label.endsWith(": Off"));
-            }
+            visuals(g, hits, s);
             text(g, regular, 8, DIM, "Some servers restrict visual mods, so check their rules.", WIDTH / 2, 266, true);
             g.dispose();
             return new Result(image, hits);
@@ -180,6 +177,40 @@ public final class MenuPainter {
 
         g.dispose();
         return new Result(image, hits);
+    }
+
+    private static final String[] CATEGORIES = {"Combat", "Movement", "World", "HUD"};
+    private static final int[][] ROWS_IN = {
+        {Visuals.HIT, Visuals.HIT_STYLE, Visuals.AMOUNT, Visuals.TARGET},
+        {Visuals.JUMP, Visuals.CIRCLE, Visuals.TRAIL, Visuals.TRAIL_STYLE},
+        {Visuals.ATMOSPHERE, Visuals.STRENGTH, Visuals.SKY, Visuals.FOG, Visuals.COLOR, Visuals.SIZE},
+        {Visuals.HUD, Visuals.CORNER, Visuals.BACKDROP, Visuals.FPS, Visuals.CPS, Visuals.ARMOR, Visuals.POTIONS}};
+
+    /** Category tabs, then one card per setting; clicking a card cycles its value. */
+    private void visuals(Graphics2D g, List<Hit> hits, State s) {
+        int tab = Math.max(0, Math.min(s.tab(), CATEGORIES.length - 1));
+        for (int i = 0; i < CATEGORIES.length; i++) {
+            button(g, hits, s, "tab:" + i, CATEGORIES[i], 70 + i * 76, 34, 72, i == tab);
+        }
+        int y = 62;
+        for (int index : ROWS_IN[tab]) {
+            String label = s.visuals().get(index);
+            int colon = label.indexOf(": ");
+            String name = label.substring(0, colon), value = label.substring(colon + 2);
+            String id = "vis:" + index;
+            glass(g, round(50, y, 340, 23, 8), new Color(255, 255, 255, id.equals(s.hover()) ? 50 : 22));
+            text(g, bold, 9, TEXT, name, 62, y + 15, false);
+            int swatch = Visuals.swatch(value);
+            if (swatch >= 0) {
+                g.setColor(new Color(swatch));
+                g.fill(round(288, y + 6, 11, 11, 5.5));
+            }
+            g.setColor(value.equals("Off") ? new Color(0, 0, 0, 70) : ACCENT);
+            g.fill(round(306, y + 4, 76, 15, 7.5));
+            text(g, bold, 8, TEXT, value, 344, y + 15, true);
+            hits.add(new Hit(id, 50, y, 340, 23));
+            y += 27;
+        }
     }
 
     private void gallery(Graphics2D g, List<Hit> hits, State s) {

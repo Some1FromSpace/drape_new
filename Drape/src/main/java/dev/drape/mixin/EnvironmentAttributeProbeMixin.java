@@ -20,12 +20,13 @@ public class EnvironmentAttributeProbeMixin {
         if (attribute == EnvironmentAttributes.SKY_COLOR) setting = Visuals.SKY;
         else if (attribute == EnvironmentAttributes.FOG_COLOR) setting = Visuals.FOG;
         else return;
-        if (DrapeClient.visuals == null || !DrapeClient.visuals.on(setting)) return;
+        if (DrapeClient.visuals == null) return;
+        int c = DrapeClient.visuals.skyTint(setting);
+        if (c < 0) return;
         if (!(cir.getReturnValue() instanceof Integer original)) return;
 
         int brightest = Math.max((original >> 16) & 255, Math.max((original >> 8) & 255, original & 255));
         float light = Math.max(0.15f, brightest / 255f);
-        int c = DrapeClient.visuals.tint(setting);
         int r = (int) (((c >> 16) & 255) * light);
         int g = (int) (((c >> 8) & 255) * light);
         int b = (int) ((c & 255) * light);
