@@ -48,7 +48,7 @@ public final class MenuPainter {
     public record State(List<String> capes, String selected, int scroll, String keyName,
                         boolean capturingKey, boolean hasSound, boolean playing,
                         boolean confirmDelete, String status, boolean error, String hover,
-                        boolean gallery, int tab, List<Tile> tiles, boolean more) {}
+                        boolean gallery, int tab, List<Tile> tiles, boolean more, List<String> visuals) {}
 
     public record Result(BufferedImage image, List<Hit> hits) {}
 
@@ -106,7 +106,18 @@ public final class MenuPainter {
         light(g, 27, new Color(254, 188, 46));
         light(g, 40, new Color(40, 200, 64));
         hits.add(new Hit("close", 11, 10, 14, 14));
-        text(g, bold, 12, TEXT, s.gallery() ? "Gallery" : "Drape", WIDTH / 2, 20, true);
+        text(g, bold, 12, TEXT, s.gallery() ? "Gallery" : s.visuals().isEmpty() ? "Drape" : "Visuals",
+                WIDTH / 2, 20, true);
+        if (!s.visuals().isEmpty()) {
+            button(g, hits, s, "back", "Back", 368, 8, 60, false);
+            for (int i = 0; i < s.visuals().size(); i++) {
+                String label = s.visuals().get(i);
+                button(g, hits, s, "vis:" + i, label, 110, 40 + i * 30, 200, !label.endsWith(": Off"));
+            }
+            text(g, regular, 8, DIM, "Some servers restrict visual mods, so check their rules.", WIDTH / 2, 266, true);
+            g.dispose();
+            return new Result(image, hits);
+        }
         if (s.gallery()) {
             gallery(g, hits, s);
             g.dispose();
@@ -134,6 +145,7 @@ public final class MenuPainter {
         if (entries.size() > ROWS) {
             text(g, regular, 8, DIM, "Scroll for more", 85, 220, true);
         }
+        button(g, hits, s, "visuals", "Visuals", 368, 8, 60, false);
         button(g, hits, s, "gallery", "Gallery", 16, 236, 66, true);
         button(g, hits, s, "folder", "Folder", 88, 236, 66, false);
 

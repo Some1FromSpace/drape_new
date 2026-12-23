@@ -45,7 +45,7 @@ public final class CapeScreen extends Screen {
 
     private final Thumbs thumbs = new Thumbs();
     private List<MenuPainter.Tile> tiles = List.of();
-    private boolean gallery, more;
+    private boolean gallery, more, showVisuals;
     private int tab, galleryRow;
     private long openedAt, closingAt;
 
@@ -68,7 +68,8 @@ public final class CapeScreen extends Screen {
         MenuPainter.State state = new MenuPainter.State(capes, selected, scroll,
                 DrapeClient.openKey.getTranslatedKeyMessage().getString(), capturingKey,
                 !selected.isEmpty() && Files.exists(library.soundFor(selected)), Sound.isPlaying(),
-                confirmDelete, status, error, hover, gallery, tab, tiles, more);
+                confirmDelete, status, error, hover, gallery, tab, tiles, more,
+                showVisuals ? DrapeClient.visuals.labels() : List.of());
         if (state.equals(drawn)) return;
         drawn = state;
 
@@ -121,7 +122,7 @@ public final class CapeScreen extends Screen {
                             tile.pictureX(i), tile.pictureY(i), 30, 48, tint);
                 }
             }
-        } else if (CapeTexture.cape() != null) {
+        } else if (!showVisuals && CapeTexture.cape() != null) {
             drawCape(graphics, CapeTexture.ID, CapeTexture.cape(), MenuPainter.PREVIEW_X,
                     MenuPainter.PREVIEW_Y, MenuPainter.PREVIEW_W, MenuPainter.PREVIEW_H, tint);
         }
@@ -206,7 +207,16 @@ public final class CapeScreen extends Screen {
             } else if (id.equals("gallery")) {
                 gallery = true;
                 say("Click a cape to wear it.");
+            } else if (id.equals("visuals")) {
+                showVisuals = true;
+            } else if (id.startsWith("vis:")) {
+                try {
+                    DrapeClient.visuals.next(Integer.parseInt(id.substring(4)));
+                } catch (IOException e) {
+                    say("Could not save that setting");
+                }
             } else if (id.equals("back")) {
+                showVisuals = false;
                 leaveGallery();
             } else if (id.startsWith("tab:")) {
                 tab = Integer.parseInt(id.substring(4));
@@ -260,7 +270,7 @@ public final class CapeScreen extends Screen {
 
     @Override
     public void onFilesDrop(List<Path> files) {
-        if (closingAt != 0) return;
+        if (closingAt != 0 || showVisuals) return;
         // Images first, so an MP3 dropped with them attaches to the new cape.
         List<Path> ordered = files.stream()
                 .sorted((a, b) -> Boolean.compare(isSound(a), isSound(b)))
@@ -318,7 +328,8 @@ public final class CapeScreen extends Screen {
             onClose();
             return true;
         }
-        if (gallery && event.key() == InputConstants.KEY_ESCAPE) {
+        if ((gallery || showVisuals) && event.key() == InputConstants.KEY_ESCAPE) {
+            showVisuals = false;
             leaveGallery();
             return true;
         }

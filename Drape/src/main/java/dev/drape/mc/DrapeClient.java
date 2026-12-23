@@ -2,6 +2,7 @@ package dev.drape.mc;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.drape.core.Library;
+import dev.drape.core.Visuals;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import net.fabricmc.api.ClientModInitializer;
@@ -14,6 +15,7 @@ import net.minecraft.resources.Identifier;
 public final class DrapeClient implements ClientModInitializer {
     public static Library library;
     public static KeyMapping openKey;
+    public static Visuals visuals;
 
     @Override
     public void onInitializeClient() {
@@ -22,6 +24,8 @@ public final class DrapeClient implements ClientModInitializer {
         } catch (IOException e) {
             throw new UncheckedIOException("Drape could not create its config folder", e);
         }
+        visuals = new Visuals(FabricLoader.getInstance().getConfigDir().resolve("drape"));
+        VisualEffects.register();
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("drape", "main"));
         openKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(

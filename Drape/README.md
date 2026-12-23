@@ -10,14 +10,14 @@ Install a Java 21 JDK (for example from adoptium.net), unzip this folder, open a
 - macOS / Linux: `sh gradlew build`
 
 The first build downloads Minecraft and takes a few minutes. The mod is
-`build/libs/drape-1.1.1.0.jar` (not the `-sources` file).
+`build/libs/drape-1.2.0.0.jar` (not the `-sources` file).
 
 No Java on your PC? Put this folder in a GitHub repository (including the hidden `.github` folder).
 The Actions tab builds it, and the jar is attached to the run as `drape-jar`.
 
 ## Install
 1. Install Fabric Loader for 1.21.11 (fabricmc.net/use).
-2. Put `drape-1.1.1.0.jar` and Fabric API (1.21.11 version) in your `mods` folder.
+2. Put `drape-1.2.0.0.jar` and Fabric API (1.21.11 version) in your `mods` folder.
 
 ## Use
 - Press **K** in a world to open the menu.
@@ -26,6 +26,7 @@ The Actions tab builds it, and the jar is attached to the run as `drape-jar`.
 - Click **Delete** twice to remove a cape.
 - Click **Gallery** to browse every cape: your own, official Mojang capes and animated ones.
   Official capes download from textures.minecraft.net the first time you see them, then work offline.
+- Click **Visuals** for hit particles, jump circles, a trail, a HUD, and sky and fog colors.
 - Change the key with the button at the bottom right (or in Options > Controls).
 - Drag a `.ttf` onto the menu to use your own font. The default is Inter.
 - Press **F5** to see your cape. Cape must be ON in Options > Skin Customization.
