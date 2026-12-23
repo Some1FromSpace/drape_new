@@ -182,9 +182,9 @@ public final class MenuPainter {
     private static final String[] CATEGORIES = {"Combat", "Movement", "World", "HUD"};
     private static final int[][] ROWS_IN = {
         {Visuals.HIT, Visuals.HIT_STYLE, Visuals.AMOUNT, Visuals.TARGET},
-        {Visuals.JUMP, Visuals.CIRCLE, Visuals.TRAIL, Visuals.TRAIL_STYLE},
-        {Visuals.ATMOSPHERE, Visuals.STRENGTH, Visuals.SKY, Visuals.FOG, Visuals.COLOR, Visuals.SIZE},
-        {Visuals.HUD, Visuals.CORNER, Visuals.BACKDROP, Visuals.FPS, Visuals.CPS, Visuals.ARMOR, Visuals.POTIONS}};
+        {Visuals.JUMP, Visuals.RING, Visuals.CIRCLE, Visuals.TRAIL, Visuals.TRAIL_STYLE},
+        {Visuals.ATMOSPHERE, Visuals.STRENGTH, Visuals.SKY, Visuals.FOG, Visuals.AMBIENT, Visuals.COLOR, Visuals.SIZE},
+        {Visuals.HUD, Visuals.INFO, Visuals.CORNER, Visuals.BACKDROP, Visuals.FPS, Visuals.CPS, Visuals.ARMOR, Visuals.POTIONS}};
 
     /** Category tabs, then one card per setting; clicking a card cycles its value. */
     private void visuals(Graphics2D g, List<Hit> hits, State s) {
@@ -209,7 +209,7 @@ public final class MenuPainter {
             g.fill(round(306, y + 4, 76, 15, 7.5));
             text(g, bold, 8, TEXT, value, 344, y + 15, true);
             hits.add(new Hit(id, 50, y, 340, 23));
-            y += 27;
+            y += 25;
         }
     }
 

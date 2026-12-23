@@ -19,11 +19,15 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Cosmetic effects around your own player, plus the HUD. Nothing is sent to the server. */
 final class VisualEffects {
     private static final ArrayDeque<Long> LEFT = new ArrayDeque<>(), RIGHT = new ArrayDeque<>();
     private static boolean wasOnGround, leftDown, rightDown;
+    /** Jump circles still animating: x, y, z and age in ticks. */
+    private static final List<double[]> RINGS = new ArrayList<>();
 
     private VisualEffects() {}
 
@@ -96,6 +100,39 @@ final class VisualEffects {
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), alpha << 24 | rgb);
     }
 
+    private static final int RING_TICKS = 10;
+
+    /** Grows each jump circle for half a second, thinning the dust as it goes. */
+    private static void rings(LocalPlayer player) {
+        int style = DrapeClient.visuals.value(Visuals.RING);
+        double size = new double[] {1.3, 2.0, 0.8}[DrapeClient.visuals.value(Visuals.CIRCLE)];
+        for (double[] ring : RINGS) {
+            double progress = ++ring[3] / RING_TICKS;
+            double radius = style == 1 ? size * .8 : size * progress;
+            ParticleOptions dust = particle(0, (float) (1.0 - progress * .6));
+            for (int i = 0; i < 40; i++) {
+                double a = Math.PI * 2 * i / 40 + (style == 1 ? progress * 3 : 0);
+                double up = style == 1 ? progress * 1.2 * (i % 4) / 4 : 0;
+                player.level().addParticle(dust, ring[0] + Math.cos(a) * radius, ring[1] + up,
+                        ring[2] + Math.sin(a) * radius, 0, 0, 0);
+                if (style == 2 && i % 2 == 0) {
+                    player.level().addParticle(dust, ring[0] + Math.cos(a) * radius * .55, ring[1],
+                            ring[2] + Math.sin(a) * radius * .55, 0, 0, 0);
+                }
+            }
+        }
+        RINGS.removeIf(ring -> ring[3] >= RING_TICKS);
+    }
+
+    private static void ambient(LocalPlayer player) {
+        if (!DrapeClient.visuals.on(Visuals.AMBIENT)) return;
+        for (int i = 0; i < 2; i++) {
+            player.level().addParticle(ParticleTypes.FIREFLY,
+                    player.getX() + (Math.random() - .5) * 20, player.getY() + Math.random() * 5,
+                    player.getZ() + (Math.random() - .5) * 20, 0, 0, 0);
+        }
+    }
+
     private static void tick(Minecraft client) {
         LocalPlayer player = client.player;
         if (player == null || client.isPaused() || player.isSpectator() || player.isInvisible()) return;
@@ -105,17 +142,11 @@ final class VisualEffects {
         boolean jump = jumped && DrapeClient.visuals.on(Visuals.JUMP);
         boolean trail = DrapeClient.visuals.on(Visuals.TRAIL);
         atmosphere(player);
+        ambient(player);
+        rings(player);
         if (!jump && !trail) return; // nothing to draw, so allocate nothing
-        ParticleOptions dust = particle(0, 0.8f);
         ParticleOptions trailParticle = particle(DrapeClient.visuals.value(Visuals.TRAIL_STYLE), 0.8f);
-        double radius = new double[] {0.8, 1.3, 0.5}[DrapeClient.visuals.value(Visuals.CIRCLE)];
-        if (jump) {
-            for (int i = 0; i < 32; i++) {
-                double a = Math.PI * 2 * i / 32;
-                player.level().addParticle(dust, player.getX() + Math.cos(a) * radius, player.getY() + .05,
-                        player.getZ() + Math.sin(a) * radius, 0, 0, 0);
-            }
-        }
+        if (jump) RINGS.add(new double[] {player.getX(), player.getY() + .05, player.getZ(), 0});
         if (trail) {
             double dx = player.getX() - player.xo, dz = player.getZ() - player.zo;
             if (dx * dx + dz * dz > .005) {
@@ -149,6 +180,14 @@ final class VisualEffects {
         int color = 0xFF000000 | v.color();
         boolean right = v.value(Visuals.CORNER) == 1;
         int y = 4;
+        if (v.on(Visuals.INFO)) {
+            var online = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(player.getUUID());
+            double speed = Math.hypot(player.getX() - player.xo, player.getZ() - player.zo) * 20;
+            y = line(g, mc, "DRAPE | " + player.getName().getString()
+                    + (online == null ? "" : " | " + online.getLatency() + " ms"), y, color, right);
+            y = line(g, mc, "XYZ " + player.getBlockX() + " " + player.getBlockY() + " " + player.getBlockZ()
+                    + " | " + String.format("%.1f", speed) + " b/s", y, color, right);
+        }
         if (v.shown(Visuals.FPS)) y = line(g, mc, "FPS " + mc.getFps(), y, color, right);
         if (v.shown(Visuals.CPS)) y = line(g, mc, "CPS " + LEFT.size() + " | " + RIGHT.size(), y, color, right);
         if (v.shown(Visuals.ARMOR)) {
@@ -173,12 +212,37 @@ final class VisualEffects {
     }
 
     private static int line(GuiGraphics g, Minecraft mc, String text, int y, int color, boolean right) {
-        if (DrapeClient.visuals.on(Visuals.BACKDROP)) {
+        int theme = DrapeClient.visuals.value(Visuals.BACKDROP);
+        if (theme == 2) {
+            int width = mc.font.width(text) + 16;
+            int x = right ? g.guiWidth() - 4 - width : 4;
+            glass(g, x, y, width, 17);
+            g.drawString(mc.font, text, x + 8, y + 5, 0xFFFFFFFF, true);
+            return y + 20;
+        }
+        if (theme == 1) {
             int left = right ? g.guiWidth() - 4 - mc.font.width(text) : 4;
             g.fill(left - 2, y - 1, left + mc.font.width(text) + 2, y + 10, 0x80000000);
         }
         g.drawString(mc.font, text, right ? g.guiWidth() - 4 - mc.font.width(text) : 4, y, color, true);
         return y + 11;
+    }
+
+    /** A frosted rounded panel: a pale see-through fill with a bright rim, lighter at the top. */
+    private static void glass(GuiGraphics g, int x, int y, int w, int h) {
+        int[] corner = {5, 3, 2, 1, 1};
+        for (int row = 0; row < h; row++) {
+            int edge = Math.min(row, h - 1 - row);
+            int inset = edge < corner.length ? corner[edge] : 0;
+            int left = x + inset, end = x + w - inset;
+            g.fill(left, y + row, end, y + row + 1, row < h / 2 ? 0x70C8D8E8 : 0x60A8BCD0);
+            if (row == 0 || row == h - 1) {
+                g.fill(left, y + row, end, y + row + 1, row == 0 ? 0x90FFFFFF : 0x50FFFFFF);
+            } else {
+                g.fill(left, y + row, left + 1, y + row + 1, 0x70FFFFFF);
+                g.fill(end - 1, y + row, end, y + row + 1, 0x70FFFFFF);
+            }
+        }
     }
 
     /** Name and health bar of the mob or player under the crosshair. */
@@ -190,7 +254,8 @@ final class VisualEffects {
         int width = Math.max(100, mc.font.width(text) + 12);
         int x = (g.guiWidth() - width) / 2, y = g.guiHeight() / 2 + 14;
         float health = Math.max(0f, Math.min(1f, entity.getHealth() / entity.getMaxHealth()));
-        g.fill(x, y, x + width, y + 20, 0x90000000);
+        if (DrapeClient.visuals.value(Visuals.BACKDROP) == 2) glass(g, x, y, width, 20);
+        else g.fill(x, y, x + width, y + 20, 0x90000000);
         g.drawString(mc.font, text, x + 6, y + 4, 0xFFFFFFFF, true);
         g.fill(x + 6, y + 15, x + 6 + (int) ((width - 12) * health), y + 17, 0xFF000000 | DrapeClient.visuals.color());
     }

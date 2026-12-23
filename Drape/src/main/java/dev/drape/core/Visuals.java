@@ -14,15 +14,18 @@ public final class Visuals {
     public static final int HIT = 0, JUMP = 1, TRAIL = 2, HUD = 3, COLOR = 4, SKY = 5, FOG = 6,
             HIT_STYLE = 7, TRAIL_STYLE = 8, AMOUNT = 9, SIZE = 10, CIRCLE = 11,
             CORNER = 12, FPS = 13, CPS = 14, ARMOR = 15, POTIONS = 16, TARGET = 17,
-            ATMOSPHERE = 18, STRENGTH = 19, BACKDROP = 20;
+            ATMOSPHERE = 18, STRENGTH = 19, BACKDROP = 20,
+            AMBIENT = 21, INFO = 22, RING = 23;
     private static final String[] KEYS = {"hit", "jump", "trail", "hud", "color", "sky", "fog",
         "hitStyle", "trailStyle", "amount", "size", "circle", "corner", "fps", "cps", "armor", "potions", "target",
-        "atmosphere", "strength", "backdrop"};
+        "atmosphere", "strength", "backdrop",
+        "ambient", "info", "ring"};
     private static final String[] NAMES = {
         "Hit particles", "Jump circles", "Trail", "HUD", "Effect color", "Sky color", "Fog color",
         "Hit style", "Trail style", "Hit amount", "Dust size", "Circle size",
         "HUD side", "FPS counter", "CPS counter", "Armor", "Potions", "Target info",
-        "Atmosphere", "Weather strength", "HUD background"};
+        "Atmosphere", "Weather strength", "HUD theme",
+        "Ambient fireflies", "Info panel", "Circle style"};
     private static final String[] COLOR_NAMES = {
         "Blue", "Purple", "Pink", "Red", "Orange", "Green", "Yellow", "Cyan", "White", "Rainbow"};
     private static final int[] COLORS = {
@@ -50,7 +53,7 @@ public final class Visuals {
 
     private static String[] options(int i) {
         return switch (i) {
-            case HIT, JUMP, TRAIL, HUD, TARGET, BACKDROP -> new String[] {"Off", "On"};
+            case HIT, JUMP, TRAIL, HUD, TARGET, AMBIENT, INFO -> new String[] {"Off", "On"};
             case FPS, CPS, ARMOR, POTIONS -> new String[] {"On", "Off"}; // shown unless turned off
             case COLOR -> COLOR_NAMES;
             case SKY, FOG -> {
@@ -61,6 +64,8 @@ public final class Visuals {
             }
             case HIT_STYLE, TRAIL_STYLE -> STYLES;
             case AMOUNT, STRENGTH -> LEVELS;
+            case BACKDROP -> new String[] {"Classic", "Dark", "Glass"};
+            case RING -> new String[] {"Ripple", "Portal", "Double"};
             case ATMOSPHERE -> new String[] {"Off", "Golden", "Rain", "Snow"};
             case SIZE, CIRCLE -> SIZES;
             default -> new String[] {"Left", "Right"};
